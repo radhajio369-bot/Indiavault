@@ -1,0 +1,413 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'radhajio369@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function validTs(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.mobile is string && data.mobile.size() >= 6 && data.mobile.size() <= 20 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.onboardingStatus in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.accountStatus in ['ACTIVE', 'SUSPENDED'] &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 20 &&
+             optStr(data, 'referredByUid', 128) &&
+             optStr(data, 'referredByCode', 20) &&
+             data.inrBalance is number && data.inrBalance >= 0 && data.inrBalance <= 1000000000 &&
+             data.usdtBalance is number && data.usdtBalance >= 0 && data.usdtBalance <= 100000000 &&
+             optStr(data, 'bankAccountNumber', 40) &&
+             optStr(data, 'bankIfsc', 20) &&
+             optStr(data, 'bankAccountName', 100) &&
+             optStr(data, 'bankName', 100) &&
+             optStr(data, 'upiId', 100) &&
+             data.kycStatus in ['NOT_SUBMITTED', 'PENDING', 'MODIFY_REQUIRED', 'VERIFIED', 'REJECTED'] &&
+             optStr(data, 'kycRemark', 500) &&
+             optStr(data, 'aadhaarNumber', 20) &&
+             optStr(data, 'panNumber', 20) &&
+             optStr(data, 'aadhaarFrontB64', 250000) &&
+             optStr(data, 'aadhaarBackB64', 250000) &&
+             optStr(data, 'panCardB64', 250000) &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidBankChangeRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             optStr(data, 'newAccountNumber', 40) &&
+             optStr(data, 'newIfsc', 20) &&
+             optStr(data, 'newAccountName', 100) &&
+             optStr(data, 'newBankName', 100) &&
+             optStr(data, 'newUpiId', 100) &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             optStr(data, 'adminRemark', 500) &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120 &&
+             data.type in ['BUY_USDT', 'SELL_USDT', 'WITHDRAWAL', 'REFERRAL_BONUS'] &&
+             data.mode in ['UPI', 'BANK', 'USDT', 'SYSTEM'] &&
+             data.inrAmount is number && data.inrAmount >= 0 && data.inrAmount <= 1000000000 &&
+             data.usdtAmount is number && data.usdtAmount >= 0 && data.usdtAmount <= 100000000 &&
+             data.exchangeRate is number && data.exchangeRate >= 0 && data.exchangeRate <= 10000 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             optStr(data, 'referenceNo', 120) &&
+             optStr(data, 'txHash', 200) &&
+             optStr(data, 'receiptB64', 250000) &&
+             optStr(data, 'payoutUtr', 120) &&
+             optStr(data, 'payoutTimestampText', 80) &&
+             optStr(data, 'adminRemark', 500) &&
+             data.statementVerified is bool &&
+             optStr(data, 'referredFromUid', 128) &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidReferral(data) {
+      return data.referrerUid is string && data.referrerUid.size() >= 1 && data.referrerUid.size() <= 128 &&
+             data.referrerCode is string && data.referrerCode.size() >= 4 && data.referrerCode.size() <= 20 &&
+             data.referredUid is string && data.referredUid.size() >= 1 && data.referredUid.size() <= 128 &&
+             data.referredName is string && data.referredName.size() >= 1 && data.referredName.size() <= 100 &&
+             data.sourceTxId is string && data.sourceTxId.size() >= 1 && data.sourceTxId.size() <= 128 &&
+             data.depositInrAmount is number && data.depositInrAmount > 0 &&
+             data.bonusInrAmount is number && data.bonusInrAmount >= 0 &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             validTs(data.createdAt);
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.companyBankName is string && data.companyBankName.size() <= 100 &&
+             data.companyAccountName is string && data.companyAccountName.size() <= 100 &&
+             data.companyAccountNumber is string && data.companyAccountNumber.size() <= 40 &&
+             data.companyIfsc is string && data.companyIfsc.size() <= 20 &&
+             data.companyUpiId is string && data.companyUpiId.size() <= 100 &&
+             data.usdtAddress is string && data.usdtAddress.size() <= 200 &&
+             data.usdtNetwork is string && data.usdtNetwork.size() <= 30 &&
+             optStr(data, 'usdtQrB64', 250000) &&
+             data.usdtBuyRate is number && data.usdtBuyRate > 0 && data.usdtBuyRate <= 10000 &&
+             data.usdtSellRate is number && data.usdtSellRate > 0 && data.usdtSellRate <= 10000 &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidProduct(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.category in ['SAVINGS_ACCOUNT', 'PERSONAL_LOAN', 'HEALTH_INSURANCE', 'CREDIT_CARD'] &&
+             data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 100 &&
+             data.highlightText is string && data.highlightText.size() <= 120 &&
+             data.description is string && data.description.size() <= 800 &&
+             data.interestOrBenefit is string && data.interestOrBenefit.size() <= 100 &&
+             data.active is bool &&
+             optStr(data, 'applyUrl', 300) &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidProductApplication(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.userMobile is string && data.userMobile.size() >= 6 && data.userMobile.size() <= 20 &&
+             data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+             data.productTitle is string && data.productTitle.size() >= 1 && data.productTitle.size() <= 120 &&
+             data.category in ['SAVINGS_ACCOUNT', 'PERSONAL_LOAN', 'HEALTH_INSURANCE', 'CREDIT_CARD'] &&
+             data.status in ['SUBMITTED', 'CONTACTED', 'CLOSED'] &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidPasswordResetRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.status in ['REQUESTED', 'LINK_SENT', 'COMPLETED'] &&
+             optStr(data, 'adminNote', 500) &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidSupportChat(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120 &&
+             data.topic in ['KYC', 'DEPOSIT', 'WITHDRAWAL', 'GENERAL'] &&
+             data.status in ['OPEN', 'RESOLVED'] &&
+             data.lastMessage is string && data.lastMessage.size() <= 1000 &&
+             data.lastSenderRole in ['CUSTOMER', 'ADMIN'] &&
+             data.unreadForAdmin is int && data.unreadForAdmin >= 0 &&
+             data.unreadForCustomer is int && data.unreadForCustomer >= 0 &&
+             validTs(data.createdAt) &&
+             validTs(data.updatedAt);
+    }
+
+    function isValidSupportMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+             data.senderRole in ['CUSTOMER', 'ADMIN'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 1500 &&
+             data.topic in ['KYC', 'DEPOSIT', 'WITHDRAWAL', 'GENERAL'] &&
+             validTs(data.createdAt);
+    }
+
+    // 1. Admins registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 2. Customer Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'name', 'mobile', 'email', 'onboardingStatus', 'accountStatus', 'referralCode', 'inrBalance', 'usdtBalance', 'kycStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'mobile', 'email', 'onboardingStatus', 'accountStatus', 'referralCode', 'referredByUid', 'referredByCode', 'inrBalance', 'usdtBalance', 'bankAccountNumber', 'bankIfsc', 'bankAccountName', 'bankName', 'upiId', 'kycStatus', 'kycRemark', 'aadhaarNumber', 'panNumber', 'aadhaarFrontB64', 'aadhaarBackB64', 'panCardB64', 'createdAt', 'updatedAt']) &&
+                       incoming().onboardingStatus == 'PENDING' &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       incoming().kycStatus == 'NOT_SUBMITTED' &&
+                       incoming().inrBalance == 0 &&
+                       incoming().usdtBalance == 0;
+
+      allow update: if isSignedIn() && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (request.auth.uid == userId &&
+                           incoming().onboardingStatus == existing().onboardingStatus &&
+                           incoming().accountStatus == existing().accountStatus &&
+                           incoming().inrBalance == existing().inrBalance &&
+                           incoming().usdtBalance == existing().usdtBalance &&
+                           incoming().referralCode == existing().referralCode &&
+                           (
+                             // Profile update
+                             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile', 'updatedAt']) ||
+                             // Bank / UPI details update
+                             incoming().diff(existing()).affectedKeys().hasOnly(['bankAccountNumber', 'bankIfsc', 'bankAccountName', 'bankName', 'upiId', 'updatedAt']) ||
+                             // KYC submission (cannot self-verify)
+                             (incoming().kycStatus == 'PENDING' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['kycStatus', 'aadhaarNumber', 'panNumber', 'aadhaarFrontB64', 'aadhaarBackB64', 'panCardB64', 'updatedAt']))
+                           )
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. Bank & UPI Change Requests
+    match /bank_change_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() && isValidId(requestId) &&
+                       isValidBankChangeRequest(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'userName', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'newAccountNumber', 'newIfsc', 'newAccountName', 'newBankName', 'newUpiId', 'reason', 'status', 'adminRemark', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() && isValidId(requestId) &&
+                       isValidBankChangeRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // 4. Transactions (Deposits, Withdrawals, Referral Bonuses)
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() && isValidId(txId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'userName', 'userEmail', 'type', 'mode', 'inrAmount', 'usdtAmount', 'exchangeRate', 'status', 'statementVerified', 'dateKey', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'userEmail', 'type', 'mode', 'inrAmount', 'usdtAmount', 'exchangeRate', 'status', 'referenceNo', 'txHash', 'receiptB64', 'payoutUtr', 'payoutTimestampText', 'adminRemark', 'statementVerified', 'referredFromUid', 'dateKey', 'createdAt', 'updatedAt']) && (
+                         isAdmin() ||
+                         (incoming().userId == request.auth.uid &&
+                          incoming().type in ['BUY_USDT', 'SELL_USDT', 'WITHDRAWAL'] &&
+                          incoming().status == 'PENDING' &&
+                          incoming().statementVerified == false &&
+                          (!('payoutUtr' in incoming()) || incoming().payoutUtr == '') &&
+                          (!('payoutTimestampText' in incoming()) || incoming().payoutTimestampText == ''))
+                       );
+
+      allow update: if isAdmin() && isValidId(txId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin() && isValidId(txId);
+    }
+
+    // 5. Referral Bonus Records
+    match /referrals/{referralId} {
+      allow get: if isSignedIn() && isValidId(referralId) && (existing().referrerUid == request.auth.uid || existing().referredUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.referrerUid == request.auth.uid || isAdmin());
+
+      allow create: if isAdmin() && isValidId(referralId) &&
+                       isValidReferral(incoming()) &&
+                       incoming().keys().hasAll(['referrerUid', 'referrerCode', 'referredUid', 'referredName', 'sourceTxId', 'depositInrAmount', 'bonusInrAmount', 'dateKey', 'createdAt']) &&
+                       incoming().keys().hasOnly(['referrerUid', 'referrerCode', 'referredUid', 'referredName', 'sourceTxId', 'depositInrAmount', 'bonusInrAmount', 'dateKey', 'createdAt']);
+
+      allow update, delete: if isAdmin() && isValidId(referralId);
+    }
+
+    // 5b. Zero-PII Referral Code Lookup (get only; no list/enumeration)
+    match /referral_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(code) &&
+                       incoming().keys().hasAll(['ownerUid', 'ownerName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'ownerName', 'createdAt']) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().ownerName is string && incoming().ownerName.size() >= 1 && incoming().ownerName.size() <= 100 &&
+                       validTs(incoming().createdAt);
+      allow update, delete: if isAdmin() && isValidId(code);
+    }
+
+    // 6. Platform Payment Config (Company Bank/UPI/USDT address & rates)
+    match /platform_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(configId) &&
+                               isValidPlatformConfig(incoming()) &&
+                               incoming().keys().hasAll(['companyBankName', 'companyAccountName', 'companyAccountNumber', 'companyIfsc', 'companyUpiId', 'usdtAddress', 'usdtNetwork', 'usdtBuyRate', 'usdtSellRate', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['companyBankName', 'companyAccountName', 'companyAccountNumber', 'companyIfsc', 'companyUpiId', 'usdtAddress', 'usdtNetwork', 'usdtQrB64', 'usdtBuyRate', 'usdtSellRate', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // 7. Third-Party Financial Products (Admin writes only)
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(productId) &&
+                               isValidProduct(incoming()) &&
+                               incoming().keys().hasAll(['title', 'category', 'providerName', 'highlightText', 'description', 'interestOrBenefit', 'active', 'createdAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['title', 'category', 'providerName', 'highlightText', 'description', 'interestOrBenefit', 'active', 'applyUrl', 'createdAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 8. Third-Party Product Applications
+    match /product_applications/{appId} {
+      allow get: if isSignedIn() && isValidId(appId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(appId) &&
+                       isValidProductApplication(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'SUBMITTED' &&
+                       incoming().keys().hasAll(['userId', 'userName', 'userMobile', 'productId', 'productTitle', 'category', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'userMobile', 'productId', 'productTitle', 'category', 'status', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(appId) &&
+                       isValidProductApplication(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(appId);
+    }
+
+    // 9. Password Reset Requests
+    match /password_reset_requests/{reqId} {
+      allow get: if isSignedIn() && isValidId(reqId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(reqId) &&
+                       isValidPasswordResetRequest(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'userName', 'email', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'email', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       (isAdmin() || (incoming().userId == request.auth.uid && incoming().status == 'REQUESTED'));
+      allow update: if isAdmin() && isValidId(reqId) &&
+                       isValidPasswordResetRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(reqId);
+    }
+
+    // 10. Real-Time Chat Support System
+    match /support_chats/{chatUserId} {
+      allow get: if isSignedIn() && isValidId(chatUserId) && (request.auth.uid == chatUserId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() && isValidId(chatUserId) &&
+                       isValidSupportChat(incoming()) &&
+                       incoming().userId == chatUserId &&
+                       incoming().keys().hasAll(['userId', 'userName', 'userEmail', 'topic', 'status', 'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForCustomer', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'userEmail', 'topic', 'status', 'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForCustomer', 'createdAt', 'updatedAt']) &&
+                       (isAdmin() || (request.auth.uid == chatUserId && incoming().lastSenderRole == 'CUSTOMER' && incoming().status == 'OPEN'));
+
+      allow update: if isSignedIn() && isValidId(chatUserId) &&
+                       isValidSupportChat(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (request.auth.uid == chatUserId &&
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'status', 'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'updatedAt']) ||
+                            incoming().diff(existing()).affectedKeys().hasOnly(['unreadForCustomer', 'updatedAt'])))
+                       );
+
+      allow delete: if isAdmin() && isValidId(chatUserId);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatUserId) && isValidId(messageId) && (request.auth.uid == chatUserId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == chatUserId || isAdmin());
+
+        allow create: if isSignedIn() && isValidId(chatUserId) && isValidId(messageId) &&
+                         isValidSupportMessage(incoming()) &&
+                         incoming().userId == chatUserId &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'senderUid', 'senderName', 'senderRole', 'text', 'topic', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'senderUid', 'senderName', 'senderRole', 'text', 'topic', 'createdAt']) && (
+                           (isAdmin() && incoming().senderRole == 'ADMIN') ||
+                           (request.auth.uid == chatUserId && incoming().senderRole == 'CUSTOMER')
+                         );
+
+        allow update, delete: if isAdmin() && isValidId(chatUserId) && isValidId(messageId);
+      }
+    }
+  }
+}

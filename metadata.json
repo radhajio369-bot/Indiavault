@@ -1,0 +1,6 @@
+{
+  "name": "IndiVault",
+  "description": "Dual Customer & Admin portal for INR/USDT exchange, KYC verification, withdrawals, referrals, financial products, and real-time chat support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

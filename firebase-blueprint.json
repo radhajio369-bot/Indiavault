@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authoritative admin role record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email address." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile, onboarding approval state, bank/UPI details, balances, and KYC documents.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "onboardingStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "referralCode": { "type": "string" },
+        "referredByUid": { "type": "string" },
+        "referredByCode": { "type": "string" },
+        "inrBalance": { "type": "number" },
+        "usdtBalance": { "type": "number" },
+        "bankAccountNumber": { "type": "string" },
+        "bankIfsc": { "type": "string" },
+        "bankAccountName": { "type": "string" },
+        "bankName": { "type": "string" },
+        "upiId": { "type": "string" },
+        "kycStatus": { "type": "string", "enum": ["NOT_SUBMITTED", "PENDING", "MODIFY_REQUIRED", "VERIFIED", "REJECTED"] },
+        "kycRemark": { "type": "string" },
+        "aadhaarNumber": { "type": "string" },
+        "panNumber": { "type": "string" },
+        "aadhaarFrontB64": { "type": "string" },
+        "aadhaarBackB64": { "type": "string" },
+        "panCardB64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "mobile", "email", "onboardingStatus", "accountStatus", "referralCode", "inrBalance", "usdtBalance", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "BankChangeRequest": {
+      "title": "BankChangeRequest",
+      "description": "Customer request to update bank account or UPI ID details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "newAccountNumber": { "type": "string" },
+        "newIfsc": { "type": "string" },
+        "newAccountName": { "type": "string" },
+        "newBankName": { "type": "string" },
+        "newUpiId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminRemark": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "USDT buy/sell deposits, INR withdrawals, and referral bonuses.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "type": { "type": "string", "enum": ["BUY_USDT", "SELL_USDT", "WITHDRAWAL", "REFERRAL_BONUS"] },
+        "mode": { "type": "string", "enum": ["UPI", "BANK", "USDT", "SYSTEM"] },
+        "inrAmount": { "type": "number" },
+        "usdtAmount": { "type": "number" },
+        "exchangeRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "referenceNo": { "type": "string" },
+        "txHash": { "type": "string" },
+        "receiptB64": { "type": "string" },
+        "payoutUtr": { "type": "string" },
+        "payoutTimestampText": { "type": "string" },
+        "adminRemark": { "type": "string" },
+        "statementVerified": { "type": "boolean" },
+        "referredFromUid": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "type", "mode", "inrAmount", "usdtAmount", "exchangeRate", "status", "statementVerified", "dateKey", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "0.3% referral commission payout record.",
+      "type": "object",
+      "properties": {
+        "referrerUid": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "referredUid": { "type": "string" },
+        "referredName": { "type": "string" },
+        "sourceTxId": { "type": "string" },
+        "depositInrAmount": { "type": "number" },
+        "bonusInrAmount": { "type": "number" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUid", "referrerCode", "referredUid", "referredName", "sourceTxId", "depositInrAmount", "bonusInrAmount", "dateKey", "createdAt"]
+    },
+    "PlatformPaymentConfig": {
+      "title": "PlatformPaymentConfig",
+      "description": "Company bank account, UPI ID, USDT deposit address, QR, and exchange rates managed by Admin.",
+      "type": "object",
+      "properties": {
+        "companyBankName": { "type": "string" },
+        "companyAccountName": { "type": "string" },
+        "companyAccountNumber": { "type": "string" },
+        "companyIfsc": { "type": "string" },
+        "companyUpiId": { "type": "string" },
+        "usdtAddress": { "type": "string" },
+        "usdtNetwork": { "type": "string" },
+        "usdtQrB64": { "type": "string" },
+        "usdtBuyRate": { "type": "number" },
+        "usdtSellRate": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyBankName", "companyAccountName", "companyAccountNumber", "companyIfsc", "companyUpiId", "usdtAddress", "usdtNetwork", "usdtBuyRate", "usdtSellRate", "updatedAt"]
+    },
+    "FinancialProduct": {
+      "title": "FinancialProduct",
+      "description": "Third-party financial product updated by Admin only.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["SAVINGS_ACCOUNT", "PERSONAL_LOAN", "HEALTH_INSURANCE", "CREDIT_CARD"] },
+        "providerName": { "type": "string" },
+        "highlightText": { "type": "string" },
+        "description": { "type": "string" },
+        "interestOrBenefit": { "type": "string" },
+        "active": { "type": "boolean" },
+        "applyUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "providerName", "highlightText", "description", "interestOrBenefit", "active", "createdAt", "updatedAt"]
+    },
+    "ProductApplication": {
+      "title": "ProductApplication",
+      "description": "Customer interest submission for a third-party product.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userMobile": { "type": "string" },
+        "productId": { "type": "string" },
+        "productTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "CONTACTED", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userMobile", "productId", "productTitle", "category", "status", "createdAt", "updatedAt"]
+    },
+    "PasswordResetRequest": {
+      "title": "PasswordResetRequest",
+      "description": "Customer or admin initiated email password reset request.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "email": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "LINK_SENT", "COMPLETED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "email", "status", "createdAt", "updatedAt"]
+    },
+    "SupportChat": {
+      "title": "SupportChat",
+      "description": "Real-time support chat thread header between a customer and admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "topic": { "type": "string", "enum": ["KYC", "DEPOSIT", "WITHDRAWAL", "GENERAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED"] },
+        "lastMessage": { "type": "string" },
+        "lastSenderRole": { "type": "string", "enum": ["CUSTOMER", "ADMIN"] },
+        "unreadForAdmin": { "type": "integer" },
+        "unreadForCustomer": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "topic", "status", "lastMessage", "lastSenderRole", "unreadForAdmin", "unreadForCustomer", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Individual message inside a customer support chat thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["CUSTOMER", "ADMIN"] },
+        "text": { "type": "string" },
+        "topic": { "type": "string", "enum": ["KYC", "DEPOSIT", "WITHDRAWAL", "GENERAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderUid", "senderName", "senderRole", "text", "topic", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "Admin access registry." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Customer profiles and KYC." },
+    "/bank_change_requests/{requestId}": { "schema": { "$ref": "#/entities/BankChangeRequest" }, "description": "Bank/UPI change requests." },
+    "/transactions/{txId}": { "schema": { "$ref": "#/entities/LedgerTransaction" }, "description": "INR/USDT transactions and bonuses." },
+    "/referrals/{referralId}": { "schema": { "$ref": "#/entities/ReferralRecord" }, "description": "Referral bonus records." },
+    "/referral_codes/{code}": { "schema": { "type": "object" }, "description": "Zero-PII referral code lookup mapping code to ownerUid." },
+    "/platform_config/{configId}": { "schema": { "$ref": "#/entities/PlatformPaymentConfig" }, "description": "Company bank/UPI/USDT config." },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/FinancialProduct" }, "description": "Third-party financial products." },
+    "/product_applications/{appId}": { "schema": { "$ref": "#/entities/ProductApplication" }, "description": "Customer product applications." },
+    "/password_reset_requests/{reqId}": { "schema": { "$ref": "#/entities/PasswordResetRequest" }, "description": "Password reset requests." },
+    "/support_chats/{chatUserId}": { "schema": { "$ref": "#/entities/SupportChat" }, "description": "Customer support chat thread." },
+    "/support_chats/{chatUserId}/messages/{messageId}": { "schema": { "$ref": "#/entities/SupportMessage" }, "description": "Real-time support chat messages." }
+  }
+}
