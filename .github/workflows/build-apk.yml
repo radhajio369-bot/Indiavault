@@ -45,10 +45,29 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          ls -lh debug.keystore app/google-services.json app/src/main/res/values/firebase_applet_config.xml || true
+
+      - name: Configure Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Loaded app/google-services.json from GitHub Secret."
+          elif [ ! -f app/google-services.json ]; then
+            cat > app/src/main/res/values/ci_fallback_auth.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="default_web_client_id" translatable="false"></string>
+          </resources>
+          EOF
+            {
+              echo "### Note: Google Sign-In Secret Needed for Live Login"
+              echo "Your repo does not include \`app/google-services.json\` (excluded by AI Studio export), so this build used an empty CI placeholder so the APK could compile."
+              echo "To make Google Sign-In and Firestore work in the installed APK, add the contents of \`app/google-services.json\` as a GitHub Secret named **GOOGLE_SERVICES_JSON** under **Settings → Secrets and variables → Actions**, then re-run this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build Debug APK
-        id: build_apk
         run: |
           set -o pipefail
           if ! gradle :app:assembleDebug --no-daemon --no-configuration-cache 2>&1 | tee /tmp/gradle_build.log; then
