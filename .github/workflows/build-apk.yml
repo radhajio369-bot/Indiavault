@@ -19,6 +19,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
       - name: Configure Android SDK licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -27,9 +32,6 @@ jobs:
           SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMGR" ]; then
             yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          else
-            echo "sdkmanager not found at $SDKMGR, listing $SDK_ROOT"
-            ls -la "$SDK_ROOT" || true
           fi
 
       - name: Restore debug keystore
@@ -45,8 +47,8 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ls -la
+          gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
