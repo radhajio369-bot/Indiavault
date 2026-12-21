@@ -33,92 +33,143 @@ fun AdminSupportInboxTab(
 ) {
     val activeChat = chats.firstOrNull { it.userId == activeChatUid }
 
-    if (activeChat != null) {
-        SupportChatThreadPanel(
-            messages = messages,
-            viewerRole = "ADMIN",
-            selectedTopic = activeChat.topic,
-            quickReplies = listOf(
-                "KYC approved successfully.",
-                "Deposit verified and credited.",
-                "Withdrawal UTR uploaded to statement.",
-                "Please re-upload a clearer document."
-            ),
-            onSendMessage = { text -> onReply(activeChat, text) },
-            headerContent = {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isDesktop = maxWidth >= 780.dp
+
+        val chatThreadPane: @Composable (SupportChat, Modifier) -> Unit = { chat, paneMod ->
+            SupportChatThreadPanel(
+                messages = messages,
+                viewerRole = "ADMIN",
+                selectedTopic = chat.topic,
+                quickReplies = listOf(
+                    "KYC approved successfully.",
+                    "Deposit verified and credited.",
+                    "Withdrawal UTR uploaded to statement.",
+                    "Please re-upload a clearer document."
+                ),
+                onSendMessage = { text -> onReply(chat, text) },
+                headerContent = {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("${activeChat.userEmail} • ${activeChat.topic}", style = MaterialTheme.typography.labelSmall)
-                        }
-                        StatusPill(activeChat.status)
-                        Spacer(Modifier.width(6.dp))
-                        TextButton(
-                            onClick = {
-                                onSetStatus(activeChat.userId, if (activeChat.status == "OPEN") "RESOLVED" else "OPEN")
-                            }
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(if (activeChat.status == "OPEN") "Resolve" else "Reopen")
+                            Column(modifier = Modifier.weight(1f)) {
+                                if (isDesktop) {
+                                    Text(chat.userName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                }
+                                Text("${chat.userEmail} • ${chat.topic}", style = MaterialTheme.typography.labelSmall)
+                            }
+                            StatusPill(chat.status)
+                            Spacer(Modifier.width(6.dp))
+                            TextButton(
+                                onClick = {
+                                    onSetStatus(chat.userId, if (chat.status == "OPEN") "RESOLVED" else "OPEN")
+                                }
+                            ) {
+                                Text(if (chat.status == "OPEN") "Resolve" else "Reopen")
+                            }
+                        }
+                    }
+                },
+                modifier = paneMod
+            )
+        }
+
+        val chatListPane: @Composable (Modifier) -> Unit = { listMod ->
+            LazyColumn(
+                modifier = listMod,
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (isDesktop) {
+                    item {
+                        Text(
+                            text = "Tickets (${chats.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                }
+                if (chats.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            icon = Icons.Outlined.Forum,
+                            title = "No support tickets yet",
+                            subtitle = "Customer chats about KYC, deposits, and withdrawals appear here in real time."
+                        )
+                    }
+                } else {
+                    items(chats, key = { it.userId }) { chat ->
+                        val isSelected = isDesktop && chat.userId == activeChatUid
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { onSelectChat(chat.userId) }
+                                .testTag("admin_chat_row_${chat.userId}"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                if (isSelected) 1.5.dp else 1.dp,
+                                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                                    Text(chat.userName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        if (chat.unreadForAdmin > 0) {
+                                            Badge { Text("${chat.unreadForAdmin}") }
+                                        }
+                                        StatusPill(chat.status)
+                                    }
+                                }
+                                Text(
+                                    text = "${chat.topic} • ${chat.lastMessage}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2
+                                )
+                                Text(formatDateTime(chat.updatedAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
-            },
-            modifier = modifier
-        )
-        return
-    }
+            }
+        }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        if (chats.isEmpty()) {
-            item {
-                EmptyStateCard(
-                    icon = Icons.Outlined.Forum,
-                    title = "No support tickets yet",
-                    subtitle = "Customer chats about KYC, deposits, and withdrawals appear here in real time."
-                )
+        if (isDesktop) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                chatListPane(Modifier.width(340.dp).fillMaxHeight())
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (activeChat != null) {
+                    chatThreadPane(activeChat, Modifier.weight(1f).fillMaxHeight())
+                } else {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxHeight().padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyStateCard(
+                            icon = Icons.Outlined.Forum,
+                            title = "Select a conversation",
+                            subtitle = "Choose a customer ticket from the left list to view messages, send quick replies, or resolve the issue."
+                        )
+                    }
+                }
             }
         } else {
-            items(chats, key = { it.userId }) { chat ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { onSelectChat(chat.userId) }
-                        .testTag("admin_chat_row_${chat.userId}"),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                            Text(chat.userName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (chat.unreadForAdmin > 0) {
-                                    Badge { Text("${chat.unreadForAdmin}") }
-                                }
-                                StatusPill(chat.status)
-                            }
-                        }
-                        Text(
-                            text = "${chat.topic} • ${chat.lastMessage}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2
-                        )
-                        Text(formatDateTime(chat.updatedAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+            if (activeChat != null) {
+                chatThreadPane(activeChat, Modifier.fillMaxSize())
+            } else {
+                chatListPane(Modifier.fillMaxSize())
             }
         }
     }
@@ -136,143 +187,189 @@ fun AdminManageTab(
 ) {
     var mode by remember { mutableStateOf("COMPANY") }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        SegmentedChoiceRow(
-            options = listOf("COMPANY" to "Company Bank/USDT", "PRODUCTS" to "3rd-Party Products"),
-            selected = mode,
-            onSelect = { mode = it },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isDesktop = maxWidth >= 800.dp
 
-        if (mode == "COMPANY") {
-            var bankName by remember(config.companyBankName) { mutableStateOf(config.companyBankName) }
-            var accName by remember(config.companyAccountName) { mutableStateOf(config.companyAccountName) }
-            var accNo by remember(config.companyAccountNumber) { mutableStateOf(config.companyAccountNumber) }
-            var ifsc by remember(config.companyIfsc) { mutableStateOf(config.companyIfsc) }
-            var upiId by remember(config.companyUpiId) { mutableStateOf(config.companyUpiId) }
-            var usdtAddr by remember(config.usdtAddress) { mutableStateOf(config.usdtAddress) }
-            var usdtNet by remember(config.usdtNetwork) { mutableStateOf(config.usdtNetwork) }
-            var usdtQrB64 by remember(config.usdtQrB64) { mutableStateOf(config.usdtQrB64) }
-            var buyRate by remember(config.usdtBuyRate) { mutableStateOf(config.usdtBuyRate.toString()) }
-            var sellRate by remember(config.usdtSellRate) { mutableStateOf(config.usdtSellRate.toString()) }
+        Column(modifier = Modifier.fillMaxSize()) {
+            SegmentedChoiceRow(
+                options = listOf("COMPANY" to "Company Bank/USDT", "PRODUCTS" to "3rd-Party Products"),
+                selected = mode,
+                onSelect = { mode = it },
+                modifier = Modifier
+                    .padding(horizontal = if (isDesktop) 24.dp else 16.dp, vertical = 10.dp)
+                    .then(if (isDesktop) Modifier.widthIn(max = 460.dp) else Modifier.fillMaxWidth())
+            )
 
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Company INR Bank & UPI", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(bankName, { bankName = it }, label = { Text("Bank Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(accName, { accName = it }, label = { Text("Account Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(accNo, { accNo = it }, label = { Text("Account Number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(ifsc, { ifsc = it.uppercase() }, label = { Text("IFSC Code") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(upiId, { upiId = it }, label = { Text("Company UPI ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("USDT Scanner & Live Rates", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(usdtNet, { usdtNet = it.uppercase() }, label = { Text("Network (TRC20 / ERC20)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(usdtAddr, { usdtAddr = it }, label = { Text("Company USDT Receive Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(buyRate, { buyRate = it }, label = { Text("Buy Rate (₹)") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(sellRate, { sellRate = it }, label = { Text("Sell Rate (₹)") }, modifier = Modifier.weight(1f), singleLine = true)
+            if (mode == "COMPANY") {
+                var bankName by remember(config.companyBankName) { mutableStateOf(config.companyBankName) }
+                var accName by remember(config.companyAccountName) { mutableStateOf(config.companyAccountName) }
+                var accNo by remember(config.companyAccountNumber) { mutableStateOf(config.companyAccountNumber) }
+                var ifsc by remember(config.companyIfsc) { mutableStateOf(config.companyIfsc) }
+                var upiId by remember(config.companyUpiId) { mutableStateOf(config.companyUpiId) }
+                var usdtAddr by remember(config.usdtAddress) { mutableStateOf(config.usdtAddress) }
+                var usdtNet by remember(config.usdtNetwork) { mutableStateOf(config.usdtNetwork) }
+                var usdtQrB64 by remember(config.usdtQrB64) { mutableStateOf(config.usdtQrB64) }
+                var buyRate by remember(config.usdtBuyRate) { mutableStateOf(config.usdtBuyRate.toString()) }
+                var sellRate by remember(config.usdtSellRate) { mutableStateOf(config.usdtSellRate.toString()) }
+
+                val bankCard: @Composable (Modifier) -> Unit = { cardMod ->
+                    Surface(
+                        modifier = cardMod,
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Company INR Bank & UPI", style = MaterialTheme.typography.titleMedium)
+                            OutlinedTextField(bankName, { bankName = it }, label = { Text("Bank Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(accName, { accName = it }, label = { Text("Account Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(accNo, { accNo = it }, label = { Text("Account Number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(ifsc, { ifsc = it.uppercase() }, label = { Text("IFSC Code") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(upiId, { upiId = it }, label = { Text("Company UPI ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         }
-                        PhotoUploadField("Upload USDT QR Scanner Image", usdtQrB64, { usdtQrB64 = it })
-                        Button(
-                            onClick = {
-                                onSaveConfig(
-                                    PlatformPaymentConfig(
-                                        companyBankName = bankName,
-                                        companyAccountName = accName,
-                                        companyAccountNumber = accNo,
-                                        companyIfsc = ifsc,
-                                        companyUpiId = upiId,
-                                        usdtAddress = usdtAddr,
-                                        usdtNetwork = usdtNet,
-                                        usdtQrB64 = usdtQrB64,
-                                        usdtBuyRate = buyRate.toDoubleOrNull() ?: 91.50,
-                                        usdtSellRate = sellRate.toDoubleOrNull() ?: 89.20
-                                    )
-                                )
-                            },
-                            enabled = !busy,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("admin_save_config_button")
-                        ) { Text("Save Company Deposit Details") }
                     }
                 }
-            }
-        } else {
-            var editingProduct by remember { mutableStateOf<FinancialProduct?>(null) }
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                val usdtCard: @Composable (Modifier) -> Unit = { cardMod ->
+                    Surface(
+                        modifier = cardMod,
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("USDT Scanner & Live Rates", style = MaterialTheme.typography.titleMedium)
+                            OutlinedTextField(usdtNet, { usdtNet = it.uppercase() }, label = { Text("Network (TRC20 / ERC20)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(usdtAddr, { usdtAddr = it }, label = { Text("Company USDT Receive Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(buyRate, { buyRate = it }, label = { Text("Buy Rate (₹)") }, modifier = Modifier.weight(1f), singleLine = true)
+                                OutlinedTextField(sellRate, { sellRate = it }, label = { Text("Sell Rate (₹)") }, modifier = Modifier.weight(1f), singleLine = true)
+                            }
+                            PhotoUploadField("Upload USDT QR Scanner Image", usdtQrB64, { usdtQrB64 = it })
+                            Button(
+                                onClick = {
+                                    onSaveConfig(
+                                        PlatformPaymentConfig(
+                                            companyBankName = bankName,
+                                            companyAccountName = accName,
+                                            companyAccountNumber = accNo,
+                                            companyIfsc = ifsc,
+                                            companyUpiId = upiId,
+                                            usdtAddress = usdtAddr,
+                                            usdtNetwork = usdtNet,
+                                            usdtQrB64 = usdtQrB64,
+                                            usdtBuyRate = buyRate.toDoubleOrNull() ?: 91.50,
+                                            usdtSellRate = sellRate.toDoubleOrNull() ?: 89.20
+                                        )
+                                    )
+                                },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("admin_save_config_button")
+                            ) { Text("Save Company Deposit Details") }
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (isDesktop) 24.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (products.isEmpty()) {
-                        item {
-                            EmptyStateCard(
-                                icon = Icons.Outlined.Storefront,
-                                title = "No products yet",
-                                subtitle = "Tap + Add Product to publish Savings Accounts, Personal Loans, Health Insurance, or Credit Cards."
-                            )
+                    if (isDesktop) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            bankCard(Modifier.weight(1f))
+                            usdtCard(Modifier.weight(1f))
                         }
                     } else {
-                        items(products, key = { it.id }) { prod ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                        StatusPill(productCategoryLabel(prod.category))
-                                        StatusPill(if (prod.active) "ACTIVE" else "CLOSED")
-                                    }
-                                    Text(prod.title, style = MaterialTheme.typography.titleMedium)
-                                    Text("${prod.providerName} • ${prod.interestOrBenefit}", style = MaterialTheme.typography.bodySmall)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(onClick = { editingProduct = prod }) { Text("Edit") }
-                                        TextButton(onClick = { onDeleteProduct(prod.id) }) {
-                                            Text("Delete", color = MaterialTheme.colorScheme.error)
-                                        }
-                                    }
+                        bankCard(Modifier.fillMaxWidth())
+                        usdtCard(Modifier.fillMaxWidth())
+                    }
+                }
+            } else {
+                var editingProduct by remember { mutableStateOf<FinancialProduct?>(null) }
+
+                val productCard: @Composable (FinancialProduct, Modifier) -> Unit = { prod, cardMod ->
+                    Surface(
+                        modifier = cardMod,
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                                StatusPill(productCategoryLabel(prod.category))
+                                StatusPill(if (prod.active) "ACTIVE" else "CLOSED")
+                            }
+                            Text(prod.title, style = MaterialTheme.typography.titleMedium)
+                            Text("${prod.providerName} • ${prod.interestOrBenefit}", style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { editingProduct = prod }) { Text("Edit") }
+                                TextButton(onClick = { onDeleteProduct(prod.id) }) {
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
                     }
-                    item { Spacer(Modifier.height(72.dp)) }
                 }
 
-                FloatingActionButton(
-                    onClick = { editingProduct = FinancialProduct() },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("admin_add_product_fab")
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = "Add product")
-                }
-            }
-
-            if (editingProduct != null) {
-                ProductEditorDialog(
-                    initial = editingProduct!!,
-                    onDismiss = { editingProduct = null },
-                    onSave = {
-                        onSaveProduct(it)
-                        editingProduct = null
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (products.isEmpty()) {
+                            item {
+                                EmptyStateCard(
+                                    icon = Icons.Outlined.Storefront,
+                                    title = "No products yet",
+                                    subtitle = "Tap + Add Product to publish Savings Accounts, Personal Loans, Health Insurance, or Credit Cards."
+                                )
+                            }
+                        } else if (isDesktop) {
+                            items(products.chunked(2), key = { row -> row.joinToString("_") { it.id } }) { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    pair.forEach { prod ->
+                                        productCard(prod, Modifier.weight(1f))
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(products, key = { it.id }) { prod ->
+                                productCard(prod, Modifier.fillMaxWidth())
+                            }
+                        }
+                        item { Spacer(Modifier.height(72.dp)) }
                     }
-                )
+
+                    FloatingActionButton(
+                        onClick = { editingProduct = FinancialProduct() },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("admin_add_product_fab")
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = "Add product")
+                    }
+                }
+
+                if (editingProduct != null) {
+                    ProductEditorDialog(
+                        initial = editingProduct!!,
+                        onDismiss = { editingProduct = null },
+                        onSave = {
+                            onSaveProduct(it)
+                            editingProduct = null
+                        }
+                    )
+                }
             }
         }
     }

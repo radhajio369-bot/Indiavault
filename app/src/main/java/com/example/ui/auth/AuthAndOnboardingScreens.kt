@@ -58,76 +58,14 @@ fun AuthScreen(
         )
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MidnightEmerald)
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_auth_hero),
-            contentDescription = "IndiVault secure financial vault artwork",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(380.dp)
-                .align(Alignment.TopCenter),
-            contentScale = ContentScale.Crop
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            MidnightEmerald.copy(alpha = 0.78f),
-                            MidnightEmerald,
-                            MidnightEmerald
-                        )
-                    )
-                )
-        )
+        val isDesktop = maxWidth >= 840.dp
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SovereignGold.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AccountBalanceWallet,
-                    contentDescription = null,
-                    tint = SovereignGold,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "IndiVault",
-                style = MaterialTheme.typography.displayLarge,
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "INR & USDT Exchange, KYC Compliance, Instant Payouts, Financial Products & Live Support.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.78f)
-            )
-            Spacer(modifier = Modifier.height(22.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PortalHighlightBadge("Customer Portal", Icons.Outlined.Person, Modifier.weight(1f))
-                PortalHighlightBadge("Admin Console", Icons.Outlined.AdminPanelSettings, Modifier.weight(1f))
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-
+        val signInButtonAndFooter: @Composable () -> Unit = {
             if (errorMessage != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -195,7 +133,186 @@ fun AuthScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        if (isDesktop) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .fillMaxHeight()
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_auth_hero),
+                        contentDescription = "IndiVault secure financial vault artwork",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        MidnightEmerald.copy(alpha = 0.2f),
+                                        MidnightEmerald.copy(alpha = 0.72f),
+                                        MidnightEmerald.copy(alpha = 0.94f)
+                                    )
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .safeDrawingPadding()
+                            .padding(40.dp),
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(SovereignGold.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = SovereignGold,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "IndiVault",
+                            style = MaterialTheme.typography.displayLarge,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "INR & USDT Exchange, KYC Compliance, Instant Payouts, Financial Products & Live Support.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White.copy(alpha = 0.82f),
+                            modifier = Modifier.widthIn(max = 520.dp)
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.widthIn(max = 460.dp)
+                        ) {
+                            PortalHighlightBadge("Customer Portal", Icons.Outlined.Person, Modifier.weight(1f))
+                            PortalHighlightBadge("Admin Console", Icons.Outlined.AdminPanelSettings, Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .fillMaxHeight()
+                        .background(MidnightEmerald)
+                        .safeDrawingPadding()
+                        .padding(40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.White.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                        modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Welcome to IndiVault",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = Color.White,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Sign in to access your INR & USDT desk, verified statements, KYC compliance, and real-time support.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.72f),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(28.dp))
+                            signInButtonAndFooter()
+                        }
+                    }
+                }
+            }
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.img_auth_hero),
+                contentDescription = "IndiVault secure financial vault artwork",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(380.dp)
+                    .align(Alignment.TopCenter),
+                contentScale = ContentScale.Crop
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                MidnightEmerald.copy(alpha = 0.78f),
+                                MidnightEmerald,
+                                MidnightEmerald
+                            )
+                        )
+                    )
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.Bottom
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(SovereignGold.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AccountBalanceWallet,
+                        contentDescription = null,
+                        tint = SovereignGold,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "IndiVault",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "INR & USDT Exchange, KYC Compliance, Instant Payouts, Financial Products & Live Support.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.78f)
+                )
+                Spacer(modifier = Modifier.height(22.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PortalHighlightBadge("Customer Portal", Icons.Outlined.Person, Modifier.weight(1f))
+                    PortalHighlightBadge("Admin Console", Icons.Outlined.AdminPanelSettings, Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+
+                signInButtonAndFooter()
+                Spacer(modifier = Modifier.height(10.dp))
+            }
         }
     }
 }
@@ -234,68 +351,99 @@ fun CustomerOnboardingScreen(
     var referralCode by remember { mutableStateOf("") }
     var formError by remember { mutableStateOf<String?>(null) }
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text("Customer Onboarding", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "Complete your profile for Admin approval",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(onClick = onSignOut) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
-            }
-        }
-        Spacer(modifier = Modifier.height(20.dp))
+        val isWide = maxWidth >= 640.dp
 
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Full Name") },
-                    leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input"),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = mobile,
-                    onValueChange = { if (it.length <= 15) mobile = it },
-                    label = { Text("Mobile Number") },
-                    leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    modifier = Modifier.fillMaxWidth().testTag("onboarding_mobile_input"),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("Email Address") },
-                    leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    modifier = Modifier.fillMaxWidth().testTag("onboarding_email_input"),
-                    singleLine = true
-                )
+                Column {
+                    Text("Customer Onboarding", style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        "Complete your profile for Admin approval",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onSignOut) {
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Full Name") },
+                        leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input"),
+                        singleLine = true
+                    )
+                    if (isWide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedTextField(
+                                value = mobile,
+                                onValueChange = { if (it.length <= 15) mobile = it },
+                                label = { Text("Mobile Number") },
+                                leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                modifier = Modifier.weight(1f).testTag("onboarding_mobile_input"),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = email,
+                                onValueChange = { email = it },
+                                label = { Text("Email Address") },
+                                leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                modifier = Modifier.weight(1f).testTag("onboarding_email_input"),
+                                singleLine = true
+                            )
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = mobile,
+                            onValueChange = { if (it.length <= 15) mobile = it },
+                            label = { Text("Mobile Number") },
+                            leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            modifier = Modifier.fillMaxWidth().testTag("onboarding_mobile_input"),
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = { Text("Email Address") },
+                            leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            modifier = Modifier.fillMaxWidth().testTag("onboarding_email_input"),
+                            singleLine = true
+                        )
+                    }
                 OutlinedTextField(
                     value = referralCode,
                     onValueChange = { referralCode = it.uppercase() },
@@ -348,6 +496,7 @@ fun CustomerOnboardingScreen(
                     else Text("Create Account & Request Approval")
                 }
             }
+        }
         }
     }
 }

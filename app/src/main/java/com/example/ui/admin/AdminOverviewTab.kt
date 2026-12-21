@@ -50,127 +50,275 @@ fun AdminOverviewTab(
         .groupBy { it.dateKey }
         .toSortedMap(compareByDescending { it })
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            VaultHeroCard(
-                title = "Total Approved INR Deposits",
-                primaryValue = formatInr(totalInrDeposits),
-                secondaryLabel = "Total USDT Volume",
-                secondaryValue = formatUsdt(totalUsdtVolume),
-                badge = "${users.size} CUSTOMERS"
-            )
-        }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isDesktop = maxWidth >= 800.dp
 
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricCard("Total Withdrawals", formatInr(totalWithdrawals), Icons.Outlined.AccountBalance, Modifier.weight(1f), StatusRejected)
-                MetricCard("Referral Paid", formatInr(totalReferralBonus), Icons.Outlined.CardGiftcard, Modifier.weight(1f), GoldDeep)
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricCard("Pending Approvals", "$pendingApprovals", Icons.Outlined.VerifiedUser, Modifier.weight(1f), StatusPending)
-                MetricCard("Pending Ledger", "$pendingLedger", Icons.Outlined.ReceiptLong, Modifier.weight(1f), EmeraldPrimary)
-                MetricCard("Open Chats", "$openChats", Icons.Outlined.Forum, Modifier.weight(1f), TealAccent)
-            }
-        }
-
-        item {
-            SegmentedChoiceRow(
-                options = listOf(
-                    "MODE" to "Mode Split",
-                    "CUSTOMER" to "Customer",
-                    "DATE" to "Date Wise",
-                    "REFERRAL" to "Referrals"
-                ),
-                selected = reportView,
-                onSelect = { reportView = it }
-            )
-        }
-
-        when (reportView) {
-            "MODE" -> item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Transactions by Payment Mode", style = MaterialTheme.typography.titleMedium)
-                        ModeBarRow("UPI Transactions", upiTxCount, upiTxCount.toFloat() / totalTxCount, EmeraldPrimary)
-                        ModeBarRow("Bank Transfer Transactions", bankTxCount, bankTxCount.toFloat() / totalTxCount, TealAccent)
-                        ModeBarRow("USDT Crypto Transactions", usdtTxCount, usdtTxCount.toFloat() / totalTxCount, GoldDeep)
-                    }
-                }
-            }
-
-            "CUSTOMER" -> {
-                if (byCustomer.isEmpty()) {
-                    item { EmptyStateCard(Icons.Outlined.People, "No deposits yet", "Customer-wise totals appear once deposits are approved.") }
-                } else {
-                    items(byCustomer.entries.toList(), key = { it.key }) { (customer, list) ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isDesktop) 18.dp else 12.dp)
+        ) {
+            if (isDesktop) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.Top
+                    ) {
+                        Box(modifier = Modifier.weight(1.1f)) {
+                            VaultHeroCard(
+                                title = "Total Approved INR Deposits",
+                                primaryValue = formatInr(totalInrDeposits),
+                                secondaryLabel = "Total USDT Volume",
+                                secondaryValue = formatUsdt(totalUsdtVolume),
+                                badge = "${users.size} CUSTOMERS"
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                KeyValueRow(customer, formatInr(list.sumOf { it.inrAmount }), monospace = true)
-                                KeyValueRow("Approved Deposits", "${list.size} • ${formatUsdt(list.sumOf { it.usdtAmount })}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MetricCard("Total Withdrawals", formatInr(totalWithdrawals), Icons.Outlined.AccountBalance, Modifier.weight(1f), StatusRejected)
+                                MetricCard("Referral Paid", formatInr(totalReferralBonus), Icons.Outlined.CardGiftcard, Modifier.weight(1f), GoldDeep)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MetricCard("Pending Approvals", "$pendingApprovals", Icons.Outlined.VerifiedUser, Modifier.weight(1f), StatusPending)
+                                MetricCard("Pending Ledger", "$pendingLedger", Icons.Outlined.ReceiptLong, Modifier.weight(1f), EmeraldPrimary)
+                                MetricCard("Open Chats", "$openChats", Icons.Outlined.Forum, Modifier.weight(1f), TealAccent)
                             }
                         }
                     }
                 }
-            }
 
-            "DATE" -> {
-                if (byDate.isEmpty()) {
-                    item { EmptyStateCard(Icons.Outlined.DateRange, "No date-wise data yet", "Daily INR & USDT deposit totals populate automatically.") }
-                } else {
-                    items(byDate.entries.toList(), key = { it.key }) { (dateKey, list) ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                KeyValueRow(dateKey, formatInr(list.sumOf { it.inrAmount }), monospace = true)
-                                KeyValueRow("Count & USDT", "${list.size} tx • ${formatUsdt(list.sumOf { it.usdtAmount })}")
-                            }
-                        }
-                    }
-                }
-            }
-
-            else -> {
                 item {
                     val referredUsersCount = users.count { it.referredByUid.isNotBlank() }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.Top
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            KeyValueRow("Total Referred Customers", "$referredUsersCount")
-                            KeyValueRow("Total Bonus Payouts (0.3%)", formatInr(totalReferralBonus), monospace = true)
+                        Column(
+                            modifier = Modifier.weight(0.92f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Text("Transactions by Payment Mode", style = MaterialTheme.typography.titleMedium)
+                                    ModeBarRow("UPI Transactions", upiTxCount, upiTxCount.toFloat() / totalTxCount, EmeraldPrimary)
+                                    ModeBarRow("Bank Transfer Transactions", bankTxCount, bankTxCount.toFloat() / totalTxCount, TealAccent)
+                                    ModeBarRow("USDT Crypto Transactions", usdtTxCount, usdtTxCount.toFloat() / totalTxCount, GoldDeep)
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("Referral Summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    KeyValueRow("Total Referred Customers", "$referredUsersCount")
+                                    KeyValueRow("Total Bonus Payouts (0.3%)", formatInr(totalReferralBonus), monospace = true)
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1.08f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            val activeDesktopReport = if (reportView == "MODE") "CUSTOMER" else reportView
+                            SegmentedChoiceRow(
+                                options = listOf(
+                                    "CUSTOMER" to "Customer",
+                                    "DATE" to "Date Wise",
+                                    "REFERRAL" to "Referrals"
+                                ),
+                                selected = activeDesktopReport,
+                                onSelect = { reportView = it }
+                            )
+
+                            when (activeDesktopReport) {
+                                "CUSTOMER" -> {
+                                    if (byCustomer.isEmpty()) {
+                                        EmptyStateCard(Icons.Outlined.People, "No deposits yet", "Customer-wise totals appear once deposits are approved.")
+                                    } else {
+                                        byCustomer.entries.forEach { (customer, list) ->
+                                            Surface(
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                            ) {
+                                                Column(modifier = Modifier.padding(14.dp)) {
+                                                    KeyValueRow(customer, formatInr(list.sumOf { it.inrAmount }), monospace = true)
+                                                    KeyValueRow("Approved Deposits", "${list.size} • ${formatUsdt(list.sumOf { it.usdtAmount })}")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                "DATE" -> {
+                                    if (byDate.isEmpty()) {
+                                        EmptyStateCard(Icons.Outlined.DateRange, "No date-wise data yet", "Daily INR & USDT deposit totals populate automatically.")
+                                    } else {
+                                        byDate.entries.forEach { (dateKey, list) ->
+                                            Surface(
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                            ) {
+                                                Column(modifier = Modifier.padding(14.dp)) {
+                                                    KeyValueRow(dateKey, formatInr(list.sumOf { it.inrAmount }), monospace = true)
+                                                    KeyValueRow("Count & USDT", "${list.size} tx • ${formatUsdt(list.sumOf { it.usdtAmount })}")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                else -> {
+                                    if (referrals.isEmpty()) {
+                                        EmptyStateCard(Icons.Outlined.CardGiftcard, "No referral history yet", "0.3% bonuses record here whenever a referred customer's deposit is approved.")
+                                    } else {
+                                        referrals.forEach { rec ->
+                                            Surface(
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                            ) {
+                                                Column(modifier = Modifier.padding(14.dp)) {
+                                                    KeyValueRow("${rec.referredName} -> ${rec.referrerCode}", "+${formatInr(rec.bonusInrAmount)}", monospace = true)
+                                                    KeyValueRow("Deposit • Date", "${formatInr(rec.depositInrAmount)} • ${formatDateTime(rec.createdAt)}")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                if (referrals.isEmpty()) {
-                    item { EmptyStateCard(Icons.Outlined.CardGiftcard, "No referral history yet", "0.3% bonuses record here whenever a referred customer's deposit is approved.") }
-                } else {
-                    items(referrals, key = { it.id.ifBlank { it.sourceTxId } }) { rec ->
+            } else {
+                item {
+                    VaultHeroCard(
+                        title = "Total Approved INR Deposits",
+                        primaryValue = formatInr(totalInrDeposits),
+                        secondaryLabel = "Total USDT Volume",
+                        secondaryValue = formatUsdt(totalUsdtVolume),
+                        badge = "${users.size} CUSTOMERS"
+                    )
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MetricCard("Total Withdrawals", formatInr(totalWithdrawals), Icons.Outlined.AccountBalance, Modifier.weight(1f), StatusRejected)
+                        MetricCard("Referral Paid", formatInr(totalReferralBonus), Icons.Outlined.CardGiftcard, Modifier.weight(1f), GoldDeep)
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MetricCard("Pending Approvals", "$pendingApprovals", Icons.Outlined.VerifiedUser, Modifier.weight(1f), StatusPending)
+                        MetricCard("Pending Ledger", "$pendingLedger", Icons.Outlined.ReceiptLong, Modifier.weight(1f), EmeraldPrimary)
+                        MetricCard("Open Chats", "$openChats", Icons.Outlined.Forum, Modifier.weight(1f), TealAccent)
+                    }
+                }
+
+                item {
+                    SegmentedChoiceRow(
+                        options = listOf(
+                            "MODE" to "Mode Split",
+                            "CUSTOMER" to "Customer",
+                            "DATE" to "Date Wise",
+                            "REFERRAL" to "Referrals"
+                        ),
+                        selected = reportView,
+                        onSelect = { reportView = it }
+                    )
+                }
+
+                when (reportView) {
+                    "MODE" -> item {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                KeyValueRow("${rec.referredName} -> ${rec.referrerCode}", "+${formatInr(rec.bonusInrAmount)}", monospace = true)
-                                KeyValueRow("Deposit • Date", "${formatInr(rec.depositInrAmount)} • ${formatDateTime(rec.createdAt)}")
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("Transactions by Payment Mode", style = MaterialTheme.typography.titleMedium)
+                                ModeBarRow("UPI Transactions", upiTxCount, upiTxCount.toFloat() / totalTxCount, EmeraldPrimary)
+                                ModeBarRow("Bank Transfer Transactions", bankTxCount, bankTxCount.toFloat() / totalTxCount, TealAccent)
+                                ModeBarRow("USDT Crypto Transactions", usdtTxCount, usdtTxCount.toFloat() / totalTxCount, GoldDeep)
+                            }
+                        }
+                    }
+
+                    "CUSTOMER" -> {
+                        if (byCustomer.isEmpty()) {
+                            item { EmptyStateCard(Icons.Outlined.People, "No deposits yet", "Customer-wise totals appear once deposits are approved.") }
+                        } else {
+                            items(byCustomer.entries.toList(), key = { it.key }) { (customer, list) ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        KeyValueRow(customer, formatInr(list.sumOf { it.inrAmount }), monospace = true)
+                                        KeyValueRow("Approved Deposits", "${list.size} • ${formatUsdt(list.sumOf { it.usdtAmount })}")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    "DATE" -> {
+                        if (byDate.isEmpty()) {
+                            item { EmptyStateCard(Icons.Outlined.DateRange, "No date-wise data yet", "Daily INR & USDT deposit totals populate automatically.") }
+                        } else {
+                            items(byDate.entries.toList(), key = { it.key }) { (dateKey, list) ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        KeyValueRow(dateKey, formatInr(list.sumOf { it.inrAmount }), monospace = true)
+                                        KeyValueRow("Count & USDT", "${list.size} tx • ${formatUsdt(list.sumOf { it.usdtAmount })}")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        item {
+                            val referredUsersCount = users.count { it.referredByUid.isNotBlank() }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    KeyValueRow("Total Referred Customers", "$referredUsersCount")
+                                    KeyValueRow("Total Bonus Payouts (0.3%)", formatInr(totalReferralBonus), monospace = true)
+                                }
+                            }
+                        }
+                        if (referrals.isEmpty()) {
+                            item { EmptyStateCard(Icons.Outlined.CardGiftcard, "No referral history yet", "0.3% bonuses record here whenever a referred customer's deposit is approved.") }
+                        } else {
+                            items(referrals, key = { it.id.ifBlank { it.sourceTxId } }) { rec ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        KeyValueRow("${rec.referredName} -> ${rec.referrerCode}", "+${formatInr(rec.bonusInrAmount)}", monospace = true)
+                                        KeyValueRow("Deposit • Date", "${formatInr(rec.depositInrAmount)} • ${formatDateTime(rec.createdAt)}")
+                                    }
+                                }
                             }
                         }
                     }

@@ -71,10 +71,106 @@ fun AdminPortalScreen(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+        val useSidebar = maxWidth >= 840.dp
+        val useRail = maxWidth >= 600.dp && !useSidebar
+        val showSinglePaneChat = inChatThread && !useSidebar
 
         Row(modifier = Modifier.fillMaxSize()) {
-            if (useRail && !inChatThread) {
+            if (useSidebar) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .width(248.dp)
+                        .fillMaxHeight()
+                ) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .safeDrawingPadding()
+                                .padding(horizontal = 12.dp, vertical = 16.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AdminPanelSettings,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "IndiVault",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Admin Console",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            AdminTab.entries.forEach { tab ->
+                                val selected = currentTab == tab
+                                val badgeCount = when (tab) {
+                                    AdminTab.APPROVALS -> pendingApprovals.toLong()
+                                    AdminTab.LEDGER -> pendingLedger.toLong()
+                                    AdminTab.SUPPORT -> unreadChats
+                                    else -> 0L
+                                }
+                                NavigationDrawerItem(
+                                    label = { Text(tab.label) },
+                                    selected = selected,
+                                    onClick = { currentTab = tab },
+                                    icon = {
+                                        Icon(
+                                            if (selected) tab.selectedIcon else tab.icon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    badge = if (badgeCount > 0) {
+                                        { Badge { Text("$badgeCount") } }
+                                    } else null,
+                                    modifier = Modifier
+                                        .padding(vertical = 2.dp)
+                                        .testTag("admin_sidebar_${tab.name.lowercase()}")
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            OutlinedButton(
+                                onClick = onSwitchToCustomer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("switch_to_customer_button")
+                            ) {
+                                Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Customer Portal")
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(
+                                onClick = onSignOut,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("admin_sidebar_signout")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Sign Out")
+                            }
+                        }
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            } else if (useRail && !showSinglePaneChat) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                     Spacer(Modifier.height(12.dp))
                     AdminTab.entries.forEach { tab ->
@@ -106,7 +202,7 @@ fun AdminPortalScreen(
                         title = {
                             Text(
                                 text = when {
-                                    inChatThread -> {
+                                    showSinglePaneChat -> {
                                         val chat = chats.firstOrNull { it.userId == activeChatUid }
                                         chat?.userName ?: "Support Thread"
                                     }
@@ -121,23 +217,25 @@ fun AdminPortalScreen(
                             )
                         },
                         navigationIcon = {
-                            if (inChatThread) {
+                            if (showSinglePaneChat) {
                                 IconButton(onClick = { viewModel.selectAdminChat(null) }) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to inbox")
                                 }
                             }
                         },
                         actions = {
-                            TextButton(
-                                onClick = onSwitchToCustomer,
-                                modifier = Modifier.testTag("switch_to_customer_button")
-                            ) {
-                                Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Customer")
-                            }
-                            IconButton(onClick = onSignOut) {
-                                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
+                            if (!useSidebar) {
+                                TextButton(
+                                    onClick = onSwitchToCustomer,
+                                    modifier = Modifier.testTag("switch_to_customer_button")
+                                ) {
+                                    Icon(Icons.Outlined.Person, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Customer")
+                                }
+                                IconButton(onClick = onSignOut) {
+                                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
+                                }
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
@@ -146,7 +244,7 @@ fun AdminPortalScreen(
                     )
                 },
                 bottomBar = {
-                    if (!useRail && !inChatThread) {
+                    if (!useSidebar && !useRail && !showSinglePaneChat) {
                         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp) {
                             AdminTab.entries.forEach { tab ->
                                 val selected = currentTab == tab
@@ -179,7 +277,7 @@ fun AdminPortalScreen(
                         .padding(padding),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    val contentMod = Modifier.fillMaxSize().widthIn(max = 760.dp)
+                    val contentMod = Modifier.fillMaxSize().widthIn(max = if (useSidebar) 1280.dp else 760.dp)
                     when (currentTab) {
                         AdminTab.OVERVIEW -> AdminOverviewTab(
                             users = users,

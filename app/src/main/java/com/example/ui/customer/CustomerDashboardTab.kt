@@ -43,115 +43,210 @@ fun CustomerDashboardTab(
 ) {
     val totalBonus = referrals.sumOf { it.bonusInrAmount }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Welcome back,",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = profile.name.ifBlank { "Customer" },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                StatusPill(profile.kycStatus)
-            }
-        }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isDesktop = maxWidth >= 780.dp
 
-        if (profile.onboardingStatus != "APPROVED") {
-            item { OnboardingStatusBanner(profile) }
-        }
-
-        item {
-            VaultHeroCard(
-                title = "Available INR Balance",
-                primaryValue = formatInr(profile.inrBalance),
-                secondaryLabel = "USDT Wallet",
-                secondaryValue = formatUsdt(profile.usdtBalance),
-                badge = "BUY ₹${config.usdtBuyRate} • SELL ₹${config.usdtSellRate}"
-            ) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroActionPill("Buy USDT", Icons.Outlined.ArrowDownward, Modifier.weight(1f).testTag("hero_buy_usdt")) {
-                        onNavigateTrade("BUY_USDT")
-                    }
-                    HeroActionPill("Sell USDT", Icons.Outlined.ArrowUpward, Modifier.weight(1f).testTag("hero_sell_usdt")) {
-                        onNavigateTrade("SELL_USDT")
-                    }
-                    HeroActionPill("Withdraw", Icons.Outlined.AccountBalance, Modifier.weight(1f).testTag("hero_withdraw")) {
-                        onNavigateTrade("WITHDRAWAL")
-                    }
-                }
-            }
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetricCard(
-                    label = "Referral Bonus (0.3%)",
-                    value = formatInr(totalBonus),
-                    icon = Icons.Outlined.CardGiftcard,
-                    accent = GoldDeep,
-                    modifier = Modifier.weight(1f).clickable { onOpenReferrals() }
-                )
-                MetricCard(
-                    label = "Total Transactions",
-                    value = "${transactions.size}",
-                    icon = Icons.Outlined.ReceiptLong,
-                    accent = EmeraldPrimary,
-                    modifier = Modifier.weight(1f).clickable { onOpenStatements() }
-                )
-            }
-        }
-
-        item { SectionHeader("Quick Services") }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickTile("KYC Status", profile.kycStatus.replace("_", " "), Icons.Outlined.Badge, Modifier.weight(1f), onOpenKyc)
-                    QuickTile("Bank & UPI", if (profile.upiId.isNotBlank() || profile.bankAccountNumber.isNotBlank()) "Linked" else "Setup now", Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f), onOpenBank)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickTile("Statements", "Full date/time log", Icons.Outlined.Description, Modifier.weight(1f), onOpenStatements)
-                    QuickTile(
-                        "Live Support",
-                        if (unreadSupport > 0) "$unreadSupport new reply" else "KYC • Deposit • Payout",
-                        Icons.Outlined.SupportAgent,
-                        Modifier.weight(1f),
-                        onOpenSupport
-                    )
-                }
-            }
-        }
-
-        item {
-            SectionHeader("Recent Statements", actionText = "View All", onAction = onOpenStatements)
-        }
-
-        if (transactions.isEmpty()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(if (isDesktop) 24.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isDesktop) 18.dp else 14.dp)
+        ) {
             item {
-                EmptyStateCard(
-                    icon = Icons.Outlined.SwapHoriz,
-                    title = "No transactions yet",
-                    subtitle = "Buy or sell USDT using INR/UPI/Bank to see your live verified ledger here."
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Welcome back,",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = profile.name.ifBlank { "Customer" },
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    StatusPill(profile.kycStatus)
+                }
             }
-        } else {
-            items(transactions.take(5), key = { it.id.ifBlank { it.hashCode().toString() } }) { tx ->
-                TransactionRowCard(tx)
+
+            if (profile.onboardingStatus != "APPROVED") {
+                item { OnboardingStatusBanner(profile) }
+            }
+
+            if (isDesktop) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1.1f),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            VaultHeroCard(
+                                title = "Available INR Balance",
+                                primaryValue = formatInr(profile.inrBalance),
+                                secondaryLabel = "USDT Wallet",
+                                secondaryValue = formatUsdt(profile.usdtBalance),
+                                badge = "BUY ₹${config.usdtBuyRate} • SELL ₹${config.usdtSellRate}"
+                            ) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    HeroActionPill("Buy USDT", Icons.Outlined.ArrowDownward, Modifier.weight(1f).testTag("hero_buy_usdt")) {
+                                        onNavigateTrade("BUY_USDT")
+                                    }
+                                    HeroActionPill("Sell USDT", Icons.Outlined.ArrowUpward, Modifier.weight(1f).testTag("hero_sell_usdt")) {
+                                        onNavigateTrade("SELL_USDT")
+                                    }
+                                    HeroActionPill("Withdraw", Icons.Outlined.AccountBalance, Modifier.weight(1f).testTag("hero_withdraw")) {
+                                        onNavigateTrade("WITHDRAWAL")
+                                    }
+                                }
+                            }
+
+                            SectionHeader("Quick Services")
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    QuickTile("KYC Status", profile.kycStatus.replace("_", " "), Icons.Outlined.Badge, Modifier.weight(1f), onOpenKyc)
+                                    QuickTile("Bank & UPI", if (profile.upiId.isNotBlank() || profile.bankAccountNumber.isNotBlank()) "Linked" else "Setup now", Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f), onOpenBank)
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    QuickTile("Statements", "Full date/time log", Icons.Outlined.Description, Modifier.weight(1f), onOpenStatements)
+                                    QuickTile(
+                                        "Live Support",
+                                        if (unreadSupport > 0) "$unreadSupport new reply" else "KYC • Deposit • Payout",
+                                        Icons.Outlined.SupportAgent,
+                                        Modifier.weight(1f),
+                                        onOpenSupport
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(0.95f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                MetricCard(
+                                    label = "Referral Bonus (0.3%)",
+                                    value = formatInr(totalBonus),
+                                    icon = Icons.Outlined.CardGiftcard,
+                                    accent = GoldDeep,
+                                    modifier = Modifier.weight(1f).clickable { onOpenReferrals() }
+                                )
+                                MetricCard(
+                                    label = "Total Transactions",
+                                    value = "${transactions.size}",
+                                    icon = Icons.Outlined.ReceiptLong,
+                                    accent = EmeraldPrimary,
+                                    modifier = Modifier.weight(1f).clickable { onOpenStatements() }
+                                )
+                            }
+
+                            SectionHeader("Recent Statements", actionText = "View All", onAction = onOpenStatements)
+                            if (transactions.isEmpty()) {
+                                EmptyStateCard(
+                                    icon = Icons.Outlined.SwapHoriz,
+                                    title = "No transactions yet",
+                                    subtitle = "Buy or sell USDT using INR/UPI/Bank to see your live verified ledger here."
+                                )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    transactions.take(6).forEach { tx ->
+                                        TransactionRowCard(tx)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    VaultHeroCard(
+                        title = "Available INR Balance",
+                        primaryValue = formatInr(profile.inrBalance),
+                        secondaryLabel = "USDT Wallet",
+                        secondaryValue = formatUsdt(profile.usdtBalance),
+                        badge = "BUY ₹${config.usdtBuyRate} • SELL ₹${config.usdtSellRate}"
+                    ) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HeroActionPill("Buy USDT", Icons.Outlined.ArrowDownward, Modifier.weight(1f).testTag("hero_buy_usdt")) {
+                                onNavigateTrade("BUY_USDT")
+                            }
+                            HeroActionPill("Sell USDT", Icons.Outlined.ArrowUpward, Modifier.weight(1f).testTag("hero_sell_usdt")) {
+                                onNavigateTrade("SELL_USDT")
+                            }
+                            HeroActionPill("Withdraw", Icons.Outlined.AccountBalance, Modifier.weight(1f).testTag("hero_withdraw")) {
+                                onNavigateTrade("WITHDRAWAL")
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MetricCard(
+                            label = "Referral Bonus (0.3%)",
+                            value = formatInr(totalBonus),
+                            icon = Icons.Outlined.CardGiftcard,
+                            accent = GoldDeep,
+                            modifier = Modifier.weight(1f).clickable { onOpenReferrals() }
+                        )
+                        MetricCard(
+                            label = "Total Transactions",
+                            value = "${transactions.size}",
+                            icon = Icons.Outlined.ReceiptLong,
+                            accent = EmeraldPrimary,
+                            modifier = Modifier.weight(1f).clickable { onOpenStatements() }
+                        )
+                    }
+                }
+
+                item { SectionHeader("Quick Services") }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            QuickTile("KYC Status", profile.kycStatus.replace("_", " "), Icons.Outlined.Badge, Modifier.weight(1f), onOpenKyc)
+                            QuickTile("Bank & UPI", if (profile.upiId.isNotBlank() || profile.bankAccountNumber.isNotBlank()) "Linked" else "Setup now", Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f), onOpenBank)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            QuickTile("Statements", "Full date/time log", Icons.Outlined.Description, Modifier.weight(1f), onOpenStatements)
+                            QuickTile(
+                                "Live Support",
+                                if (unreadSupport > 0) "$unreadSupport new reply" else "KYC • Deposit • Payout",
+                                Icons.Outlined.SupportAgent,
+                                Modifier.weight(1f),
+                                onOpenSupport
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    SectionHeader("Recent Statements", actionText = "View All", onAction = onOpenStatements)
+                }
+
+                if (transactions.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            icon = Icons.Outlined.SwapHoriz,
+                            title = "No transactions yet",
+                            subtitle = "Buy or sell USDT using INR/UPI/Bank to see your live verified ledger here."
+                        )
+                    }
+                } else {
+                    items(transactions.take(5), key = { it.id.ifBlank { it.hashCode().toString() } }) { tx ->
+                        TransactionRowCard(tx)
+                    }
+                }
             }
         }
     }

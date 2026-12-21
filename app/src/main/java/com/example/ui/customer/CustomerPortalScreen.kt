@@ -83,10 +83,104 @@ fun CustomerPortalScreen(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+        val useSidebar = maxWidth >= 840.dp
+        val useRail = maxWidth >= 600.dp && !useSidebar
 
         Row(modifier = Modifier.fillMaxSize()) {
-            if (useRail && subScreen == CustomerSubScreen.None) {
+            if (useSidebar) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .width(248.dp)
+                        .fillMaxHeight()
+                ) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .safeDrawingPadding()
+                                .padding(horizontal = 12.dp, vertical = 16.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccountBalanceWallet,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "IndiVault",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Customer Portal",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            CustomerTab.entries.forEach { tab ->
+                                val selected = currentTab == tab && subScreen == CustomerSubScreen.None
+                                NavigationDrawerItem(
+                                    label = { Text(tab.label) },
+                                    selected = selected,
+                                    onClick = {
+                                        subScreen = CustomerSubScreen.None
+                                        currentTab = tab
+                                    },
+                                    icon = {
+                                        Icon(
+                                            if (selected) tab.selectedIcon else tab.icon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    badge = if (tab == CustomerTab.SUPPORT && unreadSupport > 0) {
+                                        { Badge { Text("$unreadSupport") } }
+                                    } else null,
+                                    modifier = Modifier
+                                        .padding(vertical = 2.dp)
+                                        .testTag("customer_sidebar_${tab.name.lowercase()}")
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            if (canSwitchToAdmin) {
+                                OutlinedButton(
+                                    onClick = onSwitchToAdmin,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("switch_to_admin_button")
+                                ) {
+                                    Icon(Icons.Outlined.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Admin Console")
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            TextButton(
+                                onClick = onSignOut,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("customer_sidebar_signout")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Sign Out")
+                            }
+                        }
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            } else if (useRail && subScreen == CustomerSubScreen.None) {
                 NavigationRail(
                     containerColor = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.fillMaxHeight()
@@ -127,7 +221,7 @@ fun CustomerPortalScreen(
                                         CustomerSubScreen.Statements -> "All Statements"
                                         CustomerSubScreen.Referrals -> "Refer & Earn (0.3%)"
                                         CustomerSubScreen.None -> when (currentTab) {
-                                            CustomerTab.HOME -> "IndiVault"
+                                            CustomerTab.HOME -> if (useSidebar) "Dashboard Overview" else "IndiVault"
                                             CustomerTab.TRADE -> "USDT & Withdraw"
                                             CustomerTab.PRODUCTS -> "Financial Products"
                                             CustomerTab.SUPPORT -> "Live Support Chat"
@@ -147,7 +241,7 @@ fun CustomerPortalScreen(
                             }
                         },
                         actions = {
-                            if (canSwitchToAdmin && subScreen == CustomerSubScreen.None) {
+                            if (!useSidebar && canSwitchToAdmin && subScreen == CustomerSubScreen.None) {
                                 TextButton(
                                     onClick = onSwitchToAdmin,
                                     modifier = Modifier.testTag("switch_to_admin_button")
@@ -164,7 +258,7 @@ fun CustomerPortalScreen(
                     )
                 },
                 bottomBar = {
-                    if (!useRail && subScreen == CustomerSubScreen.None) {
+                    if (!useSidebar && !useRail && subScreen == CustomerSubScreen.None) {
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surface,
                             tonalElevation = 4.dp
@@ -202,14 +296,17 @@ fun CustomerPortalScreen(
                 ) {
                     val contentModifier = Modifier
                         .fillMaxSize()
-                        .widthIn(max = 720.dp)
+                        .widthIn(max = if (useSidebar) 1240.dp else 720.dp)
+                    val formModifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
 
                     when (subScreen) {
                         CustomerSubScreen.Kyc -> CustomerKycScreen(
                             profile = profile,
                             busy = busy,
                             onSubmitKyc = { a, p, f, b, pan -> viewModel.submitKyc(a, p, f, b, pan) },
-                            modifier = contentModifier
+                            modifier = formModifier
                         )
                         CustomerSubScreen.Bank -> CustomerBankScreen(
                             profile = profile,
